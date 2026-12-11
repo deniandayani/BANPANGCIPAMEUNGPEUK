@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BANPANG Kelurahan Cipameungpeuk - Sistem Penyaluran Bantuan Pangan</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- HTML5-QRCode Library untuk Scan Kamera HP/Laptop -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        /* Kustomisasi tampilan video scanner agar rapi dan responsif */
+        #qr-reader {
+            border: none !important;
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+        #qr-reader video {
+            border-radius: 0.75rem;
+            object-fit: cover;
+        }
+        #qr-reader__dashboard_section_csr button {
+            background-color: #0284c7 !important;
+            color: white !important;
+            padding: 0.5rem 1rem !important;
+            border-radius: 0.5rem !important;
+            font-weight: 600 !important;
+            border: none !important;
+            margin-top: 0.5rem !important;
+        }
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(239, 68, 68, 1); }
+            50% { border-color: rgba(239, 68, 68, 0.3); }
+        }
+        .animate-alert-border {
+            animation: pulse-border 1s infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- HEADER APLIKASI -->
+    <header class="bg-gradient-to-r from-emerald-800 via-teal-800 to-sky-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <!-- Identitas Kelurahan -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-white/15 backdrop-blur-sm p-2.5 rounded-xl border border-white/20 shrink-0">
+                        <i class="fa-solid fa-boxes-stacked text-2xl text-amber-300"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">BANPANG Kelurahan Cipameungpeuk</h1>
+                            <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-amber-400 text-slate-900 rounded-md">BAST BULOG</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-emerald-100">Kec. Sumedang Selatan, Kab. Sumedang - Jawa Barat</p>
+                    </div>
+                </div>
+
+                <!-- Status Sinkronisasi Multi-Perangkat & Pemilih Periode Bulan -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <!-- Indikator Cloud Sync -->
+                    <div id="sync-status-badge" class="flex items-center gap-2 bg-slate-900/40 border border-white/15 px-3 py-1.5 rounded-xl text-xs font-medium">
+                        <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span id="sync-text">Menghubungkan Cloud...</span>
+                    </div>
+
+                    <!-- Pemilih Periode Alokasi Bulanan -->
+                    <div class="flex items-center bg-white text-slate-900 rounded-xl p-1 shadow-sm">
+                        <label for="period-selector" class="pl-2.5 pr-1.5 text-xs font-bold text-slate-500 uppercase flex items-center gap-1">
+                            <i class="fa-regular fa-calendar-check text-emerald-700"></i> Bulan:
+                        </label>
+                        <select id="period-selector" class="bg-transparent text-sm font-bold text-slate-800 py-1 pr-2 focus:outline-none cursor-pointer">
+                            <option value="2026-07">Juli 2026</option>
+                            <option value="2026-08">Agustus 2026</option>
+                            <option value="2026-09">September 2026</option>
+                            <option value="2026-10">Oktober 2026</option>
+                            <option value="2026-11">November 2026</option>
+                            <option value="2026-12" selected>Desember 2026</option>
+                            <option value="2027-01">Januari 2027</option>
+                        </select>
+                        <button id="btn-add-period" title="Tambah Periode Bulan Baru" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-xs font-bold transition ml-1">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 sm:px-6 lg:px-8 space-y-6">
+
+        <!-- KARTU STATISTIK REAL-TIME BULAN TERPILIH -->
+        <section aria-label="Statistik Penyaluran" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- Total Terdaftar -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Barcode Terdaftar</p>
+                    <p id="stat-total" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                    <p id="stat-period-label" class="text-xs text-slate-500 mt-1">Periode: Desember 2026</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-qrcode"></i>
+                </div>
+            </div>
+
+            <!-- Sudah Disalurkan -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-emerald-200 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Sudah Diterima PBP</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <p id="stat-distributed" class="text-3xl font-extrabold text-emerald-700">0</p>
+                        <span id="stat-percent" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0%</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">BANPANG telah diserahkan</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+            </div>
+
+            <!-- Belum Diambil -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-200 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-amber-700">Belum Diambil</p>
+                    <p id="stat-pending" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
+                    <p class="text-xs text-slate-500 mt-1">Menunggu pengambilan warga</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANEL UTAMA: PEMILIH MODE KERJA & SCANNER -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Kolom Kiri: Kontrol Mode & Scanner (7 Kolom di Desktop) -->
+            <div class="lg:col-span-7 space-y-4">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <!-- Switch 2 Mode Kerja Utama -->
+                    <div class="grid grid-cols-2 bg-slate-100 p-1.5 gap-1.5 border-b border-slate-200">
+                        <button id="tab-mode-1" type="button" onclick="switchWorkMode(1)" class="flex flex-col sm:flex-row items-center justify-center gap-2 py-3 px-3 rounded-xl font-bold text-sm transition-all bg-sky-700 text-white shadow">
+                            <i class="fa-solid fa-file-import text-base"></i>
+                            <div class="text-center sm:text-left">
+                                <div class="leading-tight">MODE 1: Input Barcode</div>
+                                <div class="text-[11px] font-normal opacity-90">Registrasi Master Bulanan</div>
+                            </div>
+                        </button>
+                        <button id="tab-mode-2" type="button" onclick="switchWorkMode(2)" class="flex flex-col sm:flex-row items-center justify-center gap-2 py-3 px-3 rounded-xl font-bold text-sm transition-all text-slate-600 hover:bg-white/60">
+                            <i class="fa-solid fa-hand-holding-heart text-base"></i>
+                            <div class="text-center sm:text-left">
+                                <div class="leading-tight">MODE 2: Penyaluran</div>
+                                <div class="text-[11px] font-normal opacity-80">Verifikasi Penerima Manfaat</div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Banner Keterangan Mode Aktif -->
+                    <div id="mode-description-banner" class="px-4 py-3 bg-sky-50 border-b border-sky-100 flex items-start gap-3">
+                        <i id="mode-icon" class="fa-solid fa-circle-info text-sky-700 mt-0.5 text-lg"></i>
+                        <div class="text-xs sm:text-sm text-sky-950">
+                            <p id="mode-title" class="font-bold">Mode 1 Aktif: Input / Registrasi Data Barcode PBP</p>
+                            <p id="mode-subtitle" class="text-sky-800 mt-0.5">Scan QR Code dari dokumen BAST Bulog untuk menyimpannya ke daftar bulan aktif. Sistem otomatis menolak jika barcode sudah pernah dimasukkan.</p>
+                        </div>
+                    </div>
+
+                    <div class="p-4 sm:p-5 space-y-4">
+                        <!-- Form Opsional Detail PBP (Hanya tampil di Mode 1) -->
+                        <div id="mode-1-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                            <div>
+                                <label for="input-pbp-name" class="block text-xs font-bold text-slate-700 mb-1">Nama PBP (Opsional saat scan massal)</label>
+                                <input type="text" id="input-pbp-name" placeholder="Contoh: ABDUL AZIZ MUHAIMIN" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none uppercase">
+                            </div>
+                            <div>
+                                <label for="input-pbp-address" class="block text-xs font-bold text-slate-700 mb-1">Lingkungan / RT-RW (Opsional)</label>
+                                <input type="text" id="input-pbp-address" placeholder="Contoh: LINGK. CIPAMEUNGPEUK RT 1 RW 5" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none uppercase">
+                            </div>
+                        </div>
+
+                        <!-- Kontrol Kamera Scanner -->
+                        <div class="bg-slate-900 rounded-2xl p-3 text-white">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                                    <i class="fa-solid fa-camera text-emerald-400"></i> Pemindai Kamera HP / Laptop
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <button id="btn-start-camera" type="button" onclick="startCameraScanner()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                                        <i class="fa-solid fa-play"></i> Aktifkan Kamera
+                                    </button>
+                                    <button id="btn-stop-camera" type="button" onclick="stopCameraScanner()" class="hidden bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                                        <i class="fa-solid fa-stop"></i> Matikan Kamera
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Area Render Kamera -->
+                            <div id="qr-reader" class="w-full bg-slate-800 min-h-[220px] flex items-center justify-center rounded-xl overflow-hidden relative">
+                                <div id="camera-placeholder" class="text-center p-6 text-slate-400">
+                                    <i class="fa-solid fa-qrcode text-4xl mb-2 text-slate-500"></i>
+                                    <p class="text-sm font-medium text-slate-300">Kamera belum aktif</p>
+                                    <p class="text-xs mt-1">Klik tombol "Aktifkan Kamera" di atas atau gunakan input scanner di bawah.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Input Manual / Scanner Barcode USB / Bluetooth -->
+                        <form id="manual-scan-form" class="pt-1">
+                            <label for="barcode-input" class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                                <span><i class="fa-solid fa-barcode mr-1 text-slate-500"></i> Input Manual / Alat Scanner Barcode USB (Auto-Enter)</span>
+                                <span class="text-[11px] font-normal text-slate-500">Contoh: 321117100400013-...</span>
+                            </label>
+                            <div class="flex gap-2">
+                                <input type="text" id="barcode-input" autocomplete="off" placeholder="Arahkan kursor ke sini lalu scan barcode atau ketik kode..." class="flex-1 px-3.5 py-2.5 text-sm font-mono bg-slate-50 border-2 border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-600 outline-none">
+                                <button type="submit" id="btn-submit-barcode" class="bg-sky-700 hover:bg-sky-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition shadow-sm shrink-0 flex items-center gap-2">
+                                    <i class="fa-solid fa-check"></i> Proses
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Panel Hasil & Peringatan Real-Time (5 Kolom di Desktop) -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+                <!-- Kotak Status Hasil Scan Terakhir -->
+                <div id="scan-result-card" class="bg-white rounded-2xl shadow-sm border-2 border-slate-200 p-5 flex-1 flex flex-col justify-center items-center text-center transition-all min-h-[280px]">
+                    <div id="result-icon-wrapper" class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-3xl mb-3">
+                        <i class="fa-solid fa-satellite-dish"></i>
+                    </div>
+                    <h2 id="result-heading" class="text-lg font-extrabold text-slate-800">Siap Memindai Barcode</h2>
+                    <p id="result-message" class="text-sm text-slate-500 mt-1.5 max-w-md">
+                        Silakan arahkan kamera ke QR Code pada lembar BAST Bulog atau gunakan alat scanner.
+                    </p>
+                    <div id="result-detail-box" class="hidden w-full mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-left text-xs space-y-1.5">
+                        <!-- Detail hasil scan akan diisi oleh JS -->
+                    </div>
+                </div>
+
+                <!-- Panduan Singkat Penggunaan Multi-Perangkat -->
+                <div class="bg-emerald-900 text-emerald-50 rounded-2xl p-4 shadow-sm border border-emerald-800">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-users-gear"></i> Sinkronisasi Multi-Petugas Aktif
+                        </h3>
+                        <button type="button" onclick="testAudioBeep()" class="text-[11px] bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg font-semibold transition">
+                            <i class="fa-solid fa-volume-high mr-1"></i> Tes Suara
+                        </button>
+                    </div>
+                    <ul class="text-xs space-y-1.5 text-emerald-100/90 list-disc pl-4">
+                        <li>Beberapa HP/Laptop petugas dapat membuka aplikasi ini secara bersamaan pada <strong>Bulan yang sama</strong>.</li>
+                        <li>Jika Petugas A sudah menyalurkan paket ke warga, Petugas B di meja lain otomatis terblokir jika warga yang sama mencoba scan ulang.</li>
+                        <li>Ganti pilihan <strong>Bulan</strong> di pojok kanan atas saat memasuki periode alokasi baru.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- TABEL DAFTAR DATA BARCODE & STATUS PENYALURAN BULAN AKTIF -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-table-list text-emerald-700"></i>
+                        <span>Daftar Barcode & Status Penyaluran (<span id="table-period-title">Desember 2026</span>)</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Data tersimpan otomatis dan real-time untuk seluruh perangkat petugas Kelurahan Cipameungpeuk.</p>
+                </div>
+
+                <!-- Tombol Aksi Tabel (Export CSV) -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="exportToCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i> Export Laporan CSV / Excel
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bar Pencarian & Filter Status -->
+            <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="search-input" placeholder="Cari berdasarkan Nomor Barcode, Nama PBP, atau Lingkungan..." class="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="status-filter" class="text-xs font-bold text-slate-600 whitespace-nowrap">Filter Status:</label>
+                    <select id="status-filter" class="bg-white border border-slate-300 text-slate-800 text-sm font-semibold rounded-xl px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
+                        <option value="ALL">Semua Data</option>
+                        <option value="DISTRIBUTED">Sudah Diterima PBP</option>
+                        <option value="PENDING">Belum Diambil</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tabel Responsif -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 text-[11px] font-extrabold uppercase tracking-wider border-b border-slate-200">
+                            <th class="py-3 px-4 w-12 text-center">No</th>
+                            <th class="py-3 px-4">Kode Barcode / QR BAST</th>
+                            <th class="py-3 px-4">Nama PBP & Lingkungan</th>
+                            <th class="py-3 px-4">Status Penyaluran</th>
+                            <th class="py-3 px-4">Waktu Input / Terima</th>
+                            <th class="py-3 px-4 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pbp-table-body" class="divide-y divide-slate-200 text-sm">
+                        <tr>
+                            <td colspan="6" class="py-10 text-center text-slate-400">
+                                <i class="fa-solid fa-spinner fa-spin text-2xl mb-2"></i>
+                                <p>Memuat data dari server cloud...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 mt-8">
+        <p class="font-semibold text-slate-700">Aplikasi Penyaluran Bantuan Pangan (BANPANG) - Kelurahan Cipameungpeuk, Kab. Sumedang</p>
+        <p class="mt-0.5">Mendukung Verifikasi Multi-Perangkat & Validasi Anti-Ganda Real-Time</p>
+    </footer>
+
+    <!-- MODAL PERINGATAN KERAS (ANTI-GANDA / ERROR) -->
+    <div id="warning-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border-4 border-rose-600 animate-alert-border">
+            <div class="bg-rose-600 text-white p-5 text-center">
+                <div class="w-16 h-16 rounded-full bg-white text-rose-600 flex items-center justify-center text-3xl mx-auto mb-3 shadow-md">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 id="modal-warning-title" class="text-xl font-extrabold tracking-tight uppercase">PERINGATAN DATA GANDA!</h3>
+            </div>
+            <div class="p-6 text-center space-y-4">
+                <p id="modal-warning-message" class="text-base sm:text-lg font-extrabold text-rose-700 leading-snug">
+                    PERINGATAN: Barcode tersebut sudah di masukan!
+                </p>
+                <div id="modal-warning-details" class="bg-rose-50 border border-rose-200 rounded-xl p-3.5 text-left text-xs text-slate-700 space-y-1">
+                    <!-- Detail informasi -->
+                </div>
+                <button type="button" onclick="closeWarningModal()" class="w-full py-3.5 px-5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold rounded-xl text-sm uppercase tracking-wider shadow-lg transition">
+                    Mengerti & Tutup Peringatan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH PERIODE BULAN BARU -->
+    <div id="period-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-extrabold text-slate-900">Tambah Periode Alokasi Bulan</h3>
+                <button type="button" onclick="closePeriodModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div>
+                <label for="new-period-month" class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Bulan & Tahun Alokasi:</label>
+                <input type="month" id="new-period-month" value="2027-02" class="w-full px-3.5 py-2.5 text-sm font-semibold border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closePeriodModal()" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+                <button type="button" onclick="saveNewPeriod()" class="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl">Gunakan Periode Ini</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT DATA PBP -->
+    <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-extrabold text-slate-900">Edit Data Penerima Manfaat (PBP)</h3>
+                <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <input type="hidden" id="edit-doc-id">
+            <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Kode Barcode (Tidak dapat diubah)</label>
+                <input type="text" id="edit-barcode-display" disabled class="w-full px-3 py-2 text-xs font-mono bg-slate-100 border border-slate-200 rounded-xl text-slate-600">
+            </div>
+            <div>
+                <label for="edit-pbp-name" class="block text-xs font-bold text-slate-700 mb-1">Nama Penerima Manfaat (PBP)</label>
+                <input type="text" id="edit-pbp-name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none uppercase">
+            </div>
+            <div>
+                <label for="edit-pbp-address" class="block text-xs font-bold text-slate-700 mb-1">Lingkungan / RT-RW</label>
+                <input type="text" id="edit-pbp-address" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none uppercase">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeEditModal()" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+                <button type="button" onclick="saveEditPBP()" class="px-4 py-2 text-xs font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-xl">Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS -->
+    <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xl mx-auto">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <div>
+                <h3 class="text-base font-extrabold text-slate-900">Hapus Data Barcode?</h3>
+                <p id="delete-modal-text" class="text-xs text-slate-600 mt-1">Data yang dihapus akan hilang dari seluruh perangkat petugas.</p>
+            </div>
+            <input type="hidden" id="delete-doc-id">
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+                <button type="button" onclick="confirmDeletePBP()" class="flex-1 py-2.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT UTAMA APLIKASI & FIREBASE REAL-TIME -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. INISIALISASI FIREBASE & STATE APLIKASI
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'banpang-cipameungpeuk-default';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app = null;
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubscribeSnapshot = null;
+
+        // State Aplikasi
+        let activeWorkMode = 1; // 1 = Input Master Barcode, 2 = Penyaluran BANPANG
+        let selectedPeriod = document.getElementById('period-selector').value; // Format YYYY-MM
+        let allRecordsForPeriod = []; // Menyimpan data bulan aktif di memori
+        let html5QrCode = null;
+        let isScanningCamera = false;
+        let lastScannedCode = "";
+        let lastScannedTime = 0;
+
+        // Identitas Perangkat Petugas (untuk melacak perangkat mana yang menginput/menyalurkan)
+        const deviceTag = "Perangkat-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+
+        // Daftar Nama Bulan Bahasa Indonesia
+        const monthNamesID = {
+            "01": "Januari", "02": "Februari", "03": "Maret", "04": "April",
+            "05": "Mei", "06": "Juni", "07": "Juli", "08": "Agustus",
+            "09": "September", "10": "Oktober", "11": "November", "12": "Desember"
+        };
+
+        function formatPeriodLabel(periodStr) {
+            const [year, month] = periodStr.split('-');
+            return `${monthNamesID[month] || month} ${year}`;
+        }
+
+        function formatDateTimeID(isoString) {
+            if (!isoString) return "-";
+            try {
+                const date = new Date(isoString);
+                return date.toLocaleString('id-ID', {
+                    day: '2-digit', month: 'short', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit'
+                }) + ' WIB';
+            } catch (e) {
+                return isoString;
+            }
+        }
+
+        // Membuat ID Dokumen Firestore yang aman dari karakter khusus pada barcode
+        function sanitizeDocId(period, barcode) {
+            const cleanCode = barcode.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+            return `${period}__${cleanCode}`;
+        }
+
+        // ==========================================
+        // 2. WEB AUDIO API (EFEK SUARA BEEP & ALARM)
+        // ==========================================
+        let audioCtx = null;
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // Suara Beep Sukses (Nada tinggi jernih)
+        function playSuccessBeep() {
+            try {
+                ensureAudioContext();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime); // A5
+                osc.frequency.exponentialRampToValueAtTime(1320, audioCtx.currentTime + 0.12); // E6
+                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.25);
+            } catch (e) {
+                console.warn("Audio tidak tersedia:", e);
+            }
+        }
+
+        // Suara Alarm Peringatan Keras (Nada rendah berulang untuk data ganda/error)
+        function playWarningBuzzer() {
+            try {
+                ensureAudioContext();
+                const now = audioCtx.currentTime;
+                for (let i = 0; i < 3; i++) {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now + i * 0.18);
+                    osc.frequency.linearRampToValueAtTime(160, now + i * 0.18 + 0.14);
+                    gain.gain.setValueAtTime(0.35, now + i * 0.18);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.18 + 0.15);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + i * 0.18);
+                    osc.stop(now + i * 0.18 + 0.15);
+                }
+            } catch (e) {
+                console.warn("Audio tidak tersedia:", e);
+            }
+        }
+
+        window.testAudioBeep = () => {
+            playSuccessBeep();
+            setTimeout(() => playWarningBuzzer(), 400);
+        };
+
+        // ==========================================
+        // 3. KONEKSI FIREBASE & SINKRONISASI DATA
+        // ==========================================
+        async function initFirebase() {
+            const syncDot = document.getElementById('sync-dot');
+            const syncText = document.getElementById('sync-text');
+
+            if (!firebaseConfig) {
+                syncDot.className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+                syncText.textContent = "Konfigurasi Cloud Tidak Ditemukan";
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Autentikasi wajib sebelum query Firestore (RULE 3)
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                syncDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+                syncText.textContent = `Terhubung Multi-Perangkat (${deviceTag})`;
+
+                // Mulai mendengarkan data real-time
+                listenToPeriodData();
+            } catch (error) {
+                console.error("Kesalahan koneksi Firebase:", error);
+                syncDot.className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+                syncText.textContent = "Gagal Terhubung ke Cloud";
+            }
+        }
+
+        // Mendengarkan perubahan data real-time dari Firestore (RULE 1 & RULE 2)
+        function listenToPeriodData() {
+            if (!db || !currentUser) return;
+
+            if (unsubscribeSnapshot) {
+                unsubscribeSnapshot();
+            }
+
+            const periodLabel = formatPeriodLabel(selectedPeriod);
+            document.getElementById('stat-period-label').textContent = `Periode: ${periodLabel}`;
+            document.getElementById('table-period-title').textContent = periodLabel;
+
+            // Path publik agar bisa diakses & disinkronkan oleh beberapa perangkat petugas
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'banpang_cipameungpeuk');
+
+            unsubscribeSnapshot = onSnapshot(colRef, (snapshot) => {
+                const items = [];
+                snapshot.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    // Filter periode bulan di memori JavaScript
+                    if (data.period === selectedPeriod) {
+                        items.push({ id: docSnap.id, ...data });
+                    }
+                });
+
+                // Urutkan berdasarkan waktu terbaru di memori
+                items.sort((a, b) => {
+                    const timeA = a.updatedAt || a.createdAt || "";
+                    const timeB = b.updatedAt || b.createdAt || "";
+                    return timeB.localeCompare(timeA);
+                });
+
+                allRecordsForPeriod = items;
+                updateDashboardStats();
+                renderTable();
+            }, (error) => {
+                console.error("Error saat membaca data real-time:", error);
+                document.getElementById('sync-dot').className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+                document.getElementById('sync-text').textContent = "Gangguan Sinkronisasi";
+            });
+        }
+
+        // ==========================================
+        // 4. LOGIKA UTAMA MODE 1 & MODE 2 (ANTI-GANDA)
+        // ==========================================
+        async function handleBarcodeScanned(rawCode) {
+            const barcode = (rawCode || "").trim();
+            if (!barcode) return;
+
+            if (!db || !currentUser) {
+                showScanFeedback('error', 'Koneksi Belum Siap', 'Tunggu hingga indikator cloud terhubung sebelum melakukan scan.');
+                return;
+            }
+
+            const docId = sanitizeDocId(selectedPeriod, barcode);
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'banpang_cipameungpeuk', docId);
+            const periodLabel = formatPeriodLabel(selectedPeriod);
+            const nowISO = new Date().toISOString();
+
+            try {
+                // Cek langsung ke server Firestore agar akurat 100% antar beberapa perangkat secara bersamaan
+                const docSnap = await getDoc(docRef);
+
+                if (activeWorkMode === 1) {
+                    // ==================================================
+                    // MODE 1: INPUT / REGISTRASI DATA BARCODE BULANAN
+                    // ==================================================
+                    if (docSnap.exists()) {
+                        // VALIDASI ANTI-GANDA MODE 1
+                        const existing = docSnap.data();
+                        playWarningBuzzer();
+                        const warningMsg = "PERINGATAN: Barcode tersebut sudah di masukan!";
+                        
+                        showScanFeedback('warning', warningMsg, `Barcode ${barcode} sudah terdaftar pada periode ${periodLabel}.`, {
+                            "Kode Barcode": existing.barcode,
+                            "Nama PBP": existing.pbpName || "(Belum diisi)",
+                            "Waktu Input": formatDateTimeID(existing.createdAt),
+                            "Diinput Oleh": existing.createdByDevice || "Petugas"
+                        });
+
+                        openWarningModal(
+                            "BARCODE SUDAH TERDAFTAR",
+                            warningMsg,
+                            `<div><strong>Kode:</strong> <span class="font-mono">${existing.barcode}</span></div>
+                             <div><strong>Nama PBP:</strong> ${existing.pbpName || '-'}</div>
+                             <div><strong>Waktu Input Sebelumnya:</strong> ${formatDateTimeID(existing.createdAt)}</div>
+                             <div><strong>Perangkat Petugas:</strong> ${existing.createdByDevice || '-'}</div>`
+                        );
+                        return;
+                    }
+
+                    // Jika belum ada -> Simpan ke Firestore untuk bulan terpilih
+                    const pbpName = document.getElementById('input-pbp-name').value.trim().toUpperCase();
+                    const pbpAddress = document.getElementById('input-pbp-address').value.trim().toUpperCase();
+
+                    const newRecord = {
+                        barcode: barcode,
+                        period: selectedPeriod,
+                        periodLabel: periodLabel,
+                        pbpName: pbpName || "PENERIMA MANFAAT (PBP)",
+                        pbpAddress: pbpAddress || "KEL. CIPAMEUNGPEUK",
+                        status: "PENDING", // PENDING = Belum diambil, DISTRIBUTED = Sudah diterima
+                        createdAt: nowISO,
+                        updatedAt: nowISO,
+                        createdByDevice: deviceTag,
+                        distributedAt: null,
+                        distributedByDevice: null
+                    };
+
+                    await setDoc(docRef, newRecord);
+                    playSuccessBeep();
+
+                    // Kosongkan input nama/alamat opsional setelah tersimpan
+                    document.getElementById('input-pbp-name').value = "";
+                    document.getElementById('input-pbp-address').value = "";
+
+                    showScanFeedback('success', 'Barcode Berhasil Disimpan!', `Data barcode berhasil ditambahkan ke Master Bulan ${periodLabel}.`, {
+                        "Kode Barcode": barcode,
+                        "Nama PBP": newRecord.pbpName,
+                        "Lingkungan": newRecord.pbpAddress,
+                        "Status": "Siap Disalurkan (Terdaftar)"
+                    });
+
+                } else {
+                    // ==================================================
+                    // MODE 2: PENYALURAN BANPANG (VERIFIKASI WARGA)
+                    // ==================================================
+                    if (!docSnap.exists()) {
+                        // Barcode belum didaftarkan di Mode 1 pada bulan ini
+                        playWarningBuzzer();
+                        const notFoundMsg = "Barcode belum terdaftar pada bulan ini!";
+                        showScanFeedback('error', notFoundMsg, `Kode ${barcode} tidak ditemukan di daftar alokasi ${periodLabel}. Silakan input di Mode 1 terlebih dahulu.`);
+                        openWarningModal(
+                            "BARCODE TIDAK TERDAFTAR",
+                            notFoundMsg,
+                            `<div><strong>Kode Barcode:</strong> <span class="font-mono">${barcode}</span></div>
+                             <div><strong>Periode Aktif:</strong> ${periodLabel}</div>
+                             <div class="text-rose-700 font-semibold mt-1">Pastikan Anda memilih Bulan yang benar atau daftarkan barcode ini di Mode 1 terlebih dahulu.</div>`
+                        );
+                        return;
+                    }
+
+                    const existing = docSnap.data();
+
+                    if (existing.status === "DISTRIBUTED") {
+                        // VALIDASI ANTI-GANDA MODE 2 (SUDAH DIAMBIL SEBELUMNYA)
+                        playWarningBuzzer();
+                        const duplicateDistMsg = "PERINGATAN: Kode barcode tersebut sudah diambil dan selesai!";
+
+                        showScanFeedback('warning', duplicateDistMsg, `Bantuan untuk barcode ${barcode} sudah diserahkan sebelumnya.`, {
+                            "Kode Barcode": existing.barcode,
+                            "Nama PBP": existing.pbpName || "-",
+                            "Status": "SUDAH DITERIMA PBP",
+                            "Waktu Pengambilan": formatDateTimeID(existing.distributedAt),
+                            "Petugas Penyalur": existing.distributedByDevice || "-"
+                        });
+
+                        openWarningModal(
+                            "SUDAH DIAMBIL & SELESAI!",
+                            duplicateDistMsg,
+                            `<div><strong>Kode Barcode:</strong> <span class="font-mono">${existing.barcode}</span></div>
+                             <div><strong>Nama PBP:</strong> ${existing.pbpName || '-'}</div>
+                             <div><strong>Waktu Diambil:</strong> ${formatDateTimeID(existing.distributedAt)}</div>
+                             <div><strong>Perangkat Penyalur:</strong> ${existing.distributedByDevice || '-'}</div>`
+                        );
+                        return;
+                    }
+
+                    // Jika terdaftar dan belum diambil -> Tandai sudah diterima oleh penerima manfaat
+                    await updateDoc(docRef, {
+                        status: "DISTRIBUTED",
+                        distributedAt: nowISO,
+                        updatedAt: nowISO,
+                        distributedByDevice: deviceTag
+                    });
+
+                    playSuccessBeep();
+                    const successDistMsg = "Penyaluran BANPANG sudah di terima oleh penerima manfaat";
+
+                    showScanFeedback('success', successDistMsg, `Verifikasi berhasil! Bantuan Pangan periode ${periodLabel} sah diserahkan.`, {
+                        "Kode Barcode": existing.barcode,
+                        "Nama PBP": existing.pbpName || "-",
+                        "Lingkungan": existing.pbpAddress || "-",
+                        "Waktu Penyerahan": formatDateTimeID(nowISO),
+                        "Status Akhir": "DITERIMA PENERIMA MANFAAT"
+                    });
+                }
+            } catch (error) {
+                console.error("Gagal memproses barcode:", error);
+                playWarningBuzzer();
+                showScanFeedback('error', 'Terjadi Kesalahan Sistem', 'Gagal memproses data ke server. Periksa koneksi internet Anda.');
+            }
+        }
+
+        // ==========================================
+        // 5. KONTROL KAMERA SCANNER (HTML5-QRCODE)
+        // ==========================================
+        window.startCameraScanner = async () => {
+            ensureAudioContext();
+            const btnStart = document.getElementById('btn-start-camera');
+            const btnStop = document.getElementById('btn-stop-camera');
+            const placeholder = document.getElementById('camera-placeholder');
+
+            if (isScanningCamera) return;
+
+            try {
+                if (!html5QrCode) {
+                    html5QrCode = new Html5Qrcode("qr-reader");
+                }
+
+                placeholder.classList.add('hidden');
+                btnStart.classList.add('hidden');
+                btnStop.classList.remove('hidden');
+
+                await html5QrCode.start(
+                    { facingMode: "environment" }, // Prioritas kamera belakang HP
+                    {
+                        fps: 10,
+                        qrbox: { width: 230, height: 230 },
+                        aspectRatio: 1.333334
+                    },
+                    (decodedText) => {
+                        const now = Date.now();
+                        // Jeda 2.2 detik untuk kode yang sama persis agar kamera tidak memicu puluhan kali per detik
+                        if (decodedText === lastScannedCode && (now - lastScannedTime) < 2200) {
+                            return;
+                        }
+                        lastScannedCode = decodedText;
+                        lastScannedTime = now;
+                        handleBarcodeScanned(decodedText);
+                    },
+                    () => {
+                        // Abaikan error frame kosong saat mencari QR
+                    }
+                );
+
+                isScanningCamera = true;
+            } catch (err) {
+                console.error("Gagal membuka kamera:", err);
+                placeholder.classList.remove('hidden');
+                btnStart.classList.remove('hidden');
+                btnStop.classList.add('hidden');
+                showScanFeedback('error', 'Kamera Tidak Dapat Diakses', 'Pastikan izin kamera di browser telah diizinkan atau gunakan input scanner manual.');
+            }
+        };
+
+        window.stopCameraScanner = async () => {
+            if (!html5QrCode || !isScanningCamera) return;
+            try {
+                await html5QrCode.stop();
+                isScanningCamera = false;
+                document.getElementById('camera-placeholder').classList.remove('hidden');
+                document.getElementById('btn-start-camera').classList.remove('hidden');
+                document.getElementById('btn-stop-camera').classList.add('hidden');
+            } catch (err) {
+                console.error("Gagal menghentikan kamera:", err);
+            }
+        };
+
+        // ==========================================
+        // 6. KONTROL UI, MODE KERJA & MODAL
+        // ==========================================
+        window.switchWorkMode = (mode) => {
+            activeWorkMode = mode;
+            const tab1 = document.getElementById('tab-mode-1');
+            const tab2 = document.getElementById('tab-mode-2');
+            const banner = document.getElementById('mode-description-banner');
+            const icon = document.getElementById('mode-icon');
+            const title = document.getElementById('mode-title');
+            const subtitle = document.getElementById('mode-subtitle');
+            const mode1Fields = document.getElementById('mode-1-fields');
+            const btnSubmit = document.getElementById('btn-submit-barcode');
+
+            if (mode === 1) {
+                tab1.className = "flex flex-col sm:flex-row items-center justify-center gap-2 py-3 px-3 rounded-xl font-bold text-sm transition-all bg-sky-700 text-white shadow";
+                tab2.className = "flex flex-col sm:flex-row items-center justify-center gap-2 py-3 px-3 rounded-xl font-bold text-sm transition-all text-slate-600 hover:bg-white/60";
+                
+                banner.className = "px-4 py-3 bg-sky-50 border-b border-sky-100 flex items-start gap-3";
+                icon.className = "fa-solid fa-file-import text-sky-700 mt-0.5 text-lg";
+                title.className = "font-bold text-sky-950";
+                title.textContent = "Mode 1 Aktif: Input / Registrasi Data Barcode PBP";
+                subtitle.className = "text-sky-800 mt-0.5";
+                subtitle.textContent = "Scan QR Code dari lembar BAST Bulog untuk menyimpannya ke daftar bulan aktif. Sistem otomatis menolak jika barcode sudah pernah dimasukkan.";
+                
+                mode1Fields.classList.remove('hidden');
+                btnSubmit.className = "bg-sky-700 hover:bg-sky-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition shadow-sm shrink-0 flex items-center gap-2";
+            } else {
+                tab2.className = "flex flex-col sm:flex-row items-center justify-center gap-2 py-3 px-3 rounded-xl font-bold text-sm transition-all bg-emerald-700 text-white shadow";
+                tab1.className = "flex flex-col sm:flex-row items-center justify-center gap-2 py-3 px-3 rounded-xl font-bold text-sm transition-all text-slate-600 hover:bg-white/60";
+
+                banner.className = "px-4 py-3 bg-emerald-50 border-b border-emerald-100 flex items-start gap-3";
+                icon.className = "fa-solid fa-hand-holding-heart text-emerald-700 mt-0.5 text-lg";
+                title.className = "font-bold text-emerald-950";
+                title.textContent = "Mode 2 Aktif: Penyaluran BANPANG (Verifikasi Penerima Manfaat)";
+                subtitle.className = "text-emerald-800 mt-0.5";
+                subtitle.textContent = "Scan QR Code warga saat pengambilan bantuan. Sistem otomatis mencatat status diterima dan menolak jika kode barcode sudah diambil sebelumnya.";
+
+                mode1Fields.classList.add('hidden');
+                btnSubmit.className = "bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition shadow-sm shrink-0 flex items-center gap-2";
+            }
+
+            document.getElementById('barcode-input').focus();
+        };
+
+        function showScanFeedback(type, heading, message, detailsObj = null) {
+            const card = document.getElementById('scan-result-card');
+            const iconWrap = document.getElementById('result-icon-wrapper');
+            const headingEl = document.getElementById('result-heading');
+            const messageEl = document.getElementById('result-message');
+            const detailBox = document.getElementById('result-detail-box');
+
+            if (type === 'success') {
+                card.className = "bg-emerald-50/70 rounded-2xl shadow-sm border-2 border-emerald-500 p-5 flex-1 flex flex-col justify-center items-center text-center transition-all min-h-[280px]";
+                iconWrap.className = "w-16 h-16 rounded-full bg-emerald-600 text-white flex items-center justify-center text-3xl mb-3 shadow";
+                iconWrap.innerHTML = '<i class="fa-solid fa-check"></i>';
+                headingEl.className = "text-lg sm:text-xl font-extrabold text-emerald-900";
+                messageEl.className = "text-sm text-emerald-800 mt-1.5 max-w-md font-medium";
+            } else if (type === 'warning' || type === 'error') {
+                card.className = "bg-rose-50 rounded-2xl shadow-sm border-2 border-rose-600 p-5 flex-1 flex flex-col justify-center items-center text-center transition-all min-h-[280px]";
+                iconWrap.className = "w-16 h-16 rounded-full bg-rose-600 text-white flex items-center justify-center text-3xl mb-3 shadow";
+                iconWrap.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+                headingEl.className = "text-lg sm:text-xl font-extrabold text-rose-800";
+                messageEl.className = "text-sm text-rose-700 mt-1.5 max-w-md font-semibold";
+            }
+
+            headingEl.textContent = heading;
+            messageEl.textContent = message;
+
+            if (detailsObj) {
+                detailBox.classList.remove('hidden');
+                detailBox.innerHTML = Object.entries(detailsObj).map(([k, v]) => `
+                    <div class="flex justify-between gap-2 border-b border-slate-200/70 pb-1 last:border-none last:pb-0">
+                        <span class="text-slate-500 font-semibold">${k}:</span>
+                        <span class="text-slate-900 font-bold text-right break-all">${v}</span>
+                    </div>
+                `).join('');
+            } else {
+                detailBox.classList.add('hidden');
+            }
+        }
+
+        function openWarningModal(title, message, detailsHTML) {
+            document.getElementById('modal-warning-title').textContent = title;
+            document.getElementById('modal-warning-message').textContent = message;
+            document.getElementById('modal-warning-details').innerHTML = detailsHTML;
+            const modal = document.getElementById('warning-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        window.closeWarningModal = () => {
+            const modal = document.getElementById('warning-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('barcode-input').focus();
+        };
+
+        // Modal Periode Bulan Baru
+        document.getElementById('btn-add-period').addEventListener('click', () => {
+            const modal = document.getElementById('period-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        });
+
+        window.closePeriodModal = () => {
+            const modal = document.getElementById('period-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.saveNewPeriod = () => {
+            const val = document.getElementById('new-period-month').value;
+            if (!val) return;
+            const selector = document.getElementById('period-selector');
+            
+            // Cek apakah option sudah ada
+            let exists = false;
+            for (let opt of selector.options) {
+                if (opt.value === val) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists) {
+                const newOpt = document.createElement('option');
+                newOpt.value = val;
+                newOpt.textContent = formatPeriodLabel(val);
+                selector.appendChild(newOpt);
+            }
+            selector.value = val;
+            selectedPeriod = val;
+            closePeriodModal();
+            listenToPeriodData();
+        };
+
+        // Event Ganti Periode Bulan
+        document.getElementById('period-selector').addEventListener('change', (e) => {
+            selectedPeriod = e.target.value;
+            listenToPeriodData();
+        });
+
+        // Event Form Input Manual / Scanner USB
+        document.getElementById('manual-scan-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            ensureAudioContext();
+            const input = document.getElementById('barcode-input');
+            const code = input.value.trim();
+            if (code) {
+                handleBarcodeScanned(code);
+                input.value = "";
+                input.focus();
+            }
+        });
+
+        // ==========================================
+        // 7. UPDATE STATISTIK, TABEL, EDIT, HAPUS & EXPORT
+        // ==========================================
+        function updateDashboardStats() {
+            const total = allRecordsForPeriod.length;
+            const distributed = allRecordsForPeriod.filter(item => item.status === 'DISTRIBUTED').length;
+            const pending = total - distributed;
+            const percent = total > 0 ? Math.round((distributed / total) * 100) : 0;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-distributed').textContent = distributed;
+            document.getElementById('stat-pending').textContent = pending;
+            document.getElementById('stat-percent').textContent = `${percent}%`;
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('pbp-table-body');
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('status-filter').value;
+
+            const filtered = allRecordsForPeriod.filter(item => {
+                const matchStatus = statusFilter === 'ALL' || item.status === statusFilter;
+                const matchSearch = !searchQuery ||
+                    (item.barcode && item.barcode.toLowerCase().includes(searchQuery)) ||
+                    (item.pbpName && item.pbpName.toLowerCase().includes(searchQuery)) ||
+                    (item.pbpAddress && item.pbpAddress.toLowerCase().includes(searchQuery));
+                return matchStatus && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-10 text-center text-slate-400">
+                            <i class="fa-regular fa-folder-open text-3xl mb-2"></i>
+                            <p class="font-medium text-slate-600">Belum ada data barcode yang sesuai pada periode ${formatPeriodLabel(selectedPeriod)}.</p>
+                            <p class="text-xs mt-1">Gunakan Mode 1 untuk memindai dan menyimpan barcode dari dokumen BAST Bulog.</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((item, idx) => {
+                const isDistributed = item.status === 'DISTRIBUTED';
+                const statusBadge = isDistributed
+                    ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                         <i class="fa-solid fa-circle-check"></i> Sudah Diterima PBP
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                         <i class="fa-regular fa-clock"></i> Belum Diambil
+                       </span>`;
+
+                const timeInfo = isDistributed
+                    ? `<div class="text-xs font-semibold text-emerald-700">Diterima: ${formatDateTimeID(item.distributedAt)}</div>
+                       <div class="text-[11px] text-slate-400">Input: ${formatDateTimeID(item.createdAt)}</div>`
+                    : `<div class="text-xs text-slate-600">Input: ${formatDateTimeID(item.createdAt)}</div>
+                       <div class="text-[11px] text-slate-400">Oleh: ${item.createdByDevice || '-'}</div>`;
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 text-center font-bold text-slate-500">${idx + 1}</td>
+                        <td class="py-3 px-4">
+                            <div class="font-mono text-xs sm:text-sm font-bold text-slate-900 break-all">${item.barcode}</div>
+                        </td>
+                        <td class="py-3 px-4">
+                            <div class="font-bold text-slate-800 text-xs sm:text-sm">${item.pbpName || 'PENERIMA MANFAAT (PBP)'}</div>
+                            <div class="text-xs text-slate-500">${item.pbpAddress || 'KEL. CIPAMEUNGPEUK'}</div>
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap">${statusBadge}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">${timeInfo}</td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                            <button type="button" onclick="openEditModal('${item.id}')" title="Edit Nama/Alamat PBP" class="p-2 text-sky-700 hover:bg-sky-100 rounded-lg transition">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button type="button" onclick="openDeleteModal('${item.id}', '${item.barcode}')" title="Hapus Data" class="p-2 text-rose-600 hover:bg-rose-100 rounded-lg transition">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('search-input').addEventListener('input', renderTable);
+        document.getElementById('status-filter').addEventListener('change', renderTable);
+
+        // Modal Edit PBP
+        window.openEditModal = (docId) => {
+            const record = allRecordsForPeriod.find(r => r.id === docId);
+            if (!record) return;
+            document.getElementById('edit-doc-id').value = record.id;
+            document.getElementById('edit-barcode-display').value = record.barcode;
+            document.getElementById('edit-pbp-name').value = record.pbpName || "";
+            document.getElementById('edit-pbp-address').value = record.pbpAddress || "";
+            const modal = document.getElementById('edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeEditModal = () => {
+            const modal = document.getElementById('edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.saveEditPBP = async () => {
+            const docId = document.getElementById('edit-doc-id').value;
+            const newName = document.getElementById('edit-pbp-name').value.trim().toUpperCase();
+            const newAddress = document.getElementById('edit-pbp-address').value.trim().toUpperCase();
+            if (!docId || !db) return;
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'banpang_cipameungpeuk', docId);
+                await updateDoc(docRef, {
+                    pbpName: newName || "PENERIMA MANFAAT (PBP)",
+                    pbpAddress: newAddress || "KEL. CIPAMEUNGPEUK",
+                    updatedAt: new Date().toISOString()
+                });
+                closeEditModal();
+                playSuccessBeep();
+            } catch (e) {
+                console.error("Gagal mengupdate data PBP:", e);
+            }
+        };
+
+        // Modal Hapus Data
+        window.openDeleteModal = (docId, barcode) => {
+            document.getElementById('delete-doc-id').value = docId;
+            document.getElementById('delete-modal-text').textContent = `Anda yakin ingin menghapus barcode "${barcode}" dari periode ${formatPeriodLabel(selectedPeriod)}?`;
+            const modal = document.getElementById('delete-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeDeleteModal = () => {
+            const modal = document.getElementById('delete-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.confirmDeletePBP = async () => {
+            const docId = document.getElementById('delete-doc-id').value;
+            if (!docId || !db) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'banpang_cipameungpeuk', docId);
+                await deleteDoc(docRef);
+                closeDeleteModal();
+            } catch (e) {
+                console.error("Gagal menghapus dokumen:", e);
+            }
+        };
+
+        // Export Laporan CSV / Excel
+        window.exportToCSV = () => {
+            if (allRecordsForPeriod.length === 0) {
+                showScanFeedback('warning', 'Data Kosong', 'Belum ada data barcode pada periode ini untuk diekspor.');
+                return;
+            }
+
+            const periodLabel = formatPeriodLabel(selectedPeriod);
+            const headers = ["No", "Periode Alokasi", "Kode Barcode", "Nama PBP", "Lingkungan / RT-RW", "Status Penyaluran", "Waktu Input Master", "Waktu Diterima PBP"];
+            
+            const rows = allRecordsForPeriod.map((item, index) => [
+                index + 1,
+                `"${periodLabel}"`,
+                `"${item.barcode}"`,
+                `"${(item.pbpName || '').replace(/"/g, '""')}"`,
+                `"${(item.pbpAddress || '').replace(/"/g, '""')}"`,
+                `"${item.status === 'DISTRIBUTED' ? 'Sudah Diterima PBP' : 'Belum Diambil'}"`,
+                `"${formatDateTimeID(item.createdAt)}"`,
+                `"${item.distributedAt ? formatDateTimeID(item.distributedAt) : '-'}"`
+            ]);
+
+            const csvContent = "data:text/csv;charset=utf-8," 
+                + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Laporan_BANPANG_Cipameungpeuk_${selectedPeriod}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+
+        // Jalankan inisialisasi saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            initFirebase();
+            document.getElementById('barcode-input').focus();
+        });
+    </script>
+</body>
+</html>
